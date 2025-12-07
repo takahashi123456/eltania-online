@@ -4,6 +4,17 @@ import {
     Transition,
     TransitionChild,
 } from "@headlessui/react";
+import { ReactNode } from "react";
+
+type MaxWidth = "sm" | "md" | "lg" | "xl" | "2xl";
+
+interface ModalProps {
+    children: ReactNode;
+    show?: boolean;
+    maxWidth?: MaxWidth;
+    closeable?: boolean;
+    onClose?: () => void;
+}
 
 export default function Modal({
     children,
@@ -11,20 +22,20 @@ export default function Modal({
     maxWidth = "2xl",
     closeable = true,
     onClose = () => {},
-}) {
+}: ModalProps) {
     const close = () => {
         if (closeable) {
             onClose();
         }
     };
 
-    const maxWidthClass = {
+    const maxWidthClass: Record<MaxWidth, string> = {
         sm: "sm:max-w-sm",
         md: "sm:max-w-md",
         lg: "sm:max-w-lg",
         xl: "sm:max-w-xl",
         "2xl": "sm:max-w-2xl",
-    }[maxWidth];
+    };
 
     return (
         <Transition show={show} leave="duration-200">
@@ -54,7 +65,7 @@ export default function Modal({
                     leaveTo="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"
                 >
                     <DialogPanel
-                        className={`mb-6 transform overflow-hidden rounded-lg bg-white shadow-xl transition-all sm:mx-auto sm:w-full ${maxWidthClass}`}
+                        className={`mb-6 transform overflow-hidden rounded-lg bg-white shadow-xl transition-all sm:mx-auto sm:w-full ${maxWidthClass[maxWidth]}`}
                     >
                         {children}
                     </DialogPanel>

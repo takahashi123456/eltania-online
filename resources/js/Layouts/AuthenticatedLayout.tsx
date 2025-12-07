@@ -3,13 +3,34 @@ import Dropdown from "@/Components/Dropdown";
 import NavLink from "@/Components/NavLink";
 import ResponsiveNavLink from "@/Components/ResponsiveNavLink";
 import { Link, usePage } from "@inertiajs/react";
-import { useState } from "react";
+import { useState, ReactNode } from "react";
 
-export default function AuthenticatedLayout({ header, children }) {
-    const user = usePage().props.auth.user;
+interface User {
+    id: number;
+    name: string;
+    email: string;
+    email_verified_at: string | null;
+}
+
+interface PageProps {
+    auth: {
+        user: User;
+    };
+}
+
+interface AuthenticatedLayoutProps {
+    header?: ReactNode;
+    children: ReactNode;
+}
+
+export default function AuthenticatedLayout({
+    header,
+    children,
+}: AuthenticatedLayoutProps) {
+    const user = usePage<PageProps>().props.auth.user;
 
     const [showingNavigationDropdown, setShowingNavigationDropdown] =
-        useState(false);
+        useState<boolean>(false);
 
     return (
         <div className="min-h-screen bg-gray-100">

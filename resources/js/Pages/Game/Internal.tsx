@@ -133,7 +133,7 @@ export default function Internal({ territory, facilityTypes }: Props) {
                             <h3 className="text-lg font-bold mb-4 text-gray-900 dark:text-gray-100">
                                 保有資源
                             </h3>
-                            <div className="grid grid-cols-4 gap-4">
+                            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
                                 <div className="text-center">
                                     <div className="text-2xl mb-2">🌾</div>
                                     <div className="text-sm text-gray-600 dark:text-gray-400">
@@ -221,7 +221,7 @@ export default function Internal({ territory, facilityTypes }: Props) {
                                                 <div className="text-sm font-semibold text-green-800 dark:text-green-200 mb-2">
                                                     現在の生産量
                                                 </div>
-                                                <div className="grid grid-cols-4 gap-2 text-xs">
+                                                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
                                                     {facilityType.food_production >
                                                         0 && (
                                                         <div>
@@ -277,7 +277,7 @@ export default function Internal({ territory, facilityTypes }: Props) {
                                                         : "建設"}
                                                     コスト
                                                 </div>
-                                                <div className="grid grid-cols-4 gap-2 text-xs text-gray-600 dark:text-gray-400">
+                                                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs text-gray-600 dark:text-gray-400">
                                                     <div
                                                         className={
                                                             cost.food >

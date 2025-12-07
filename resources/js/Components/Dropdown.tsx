@@ -1,11 +1,21 @@
 import { Transition } from "@headlessui/react";
-import { Link } from "@inertiajs/react";
-import { createContext, useContext, useState } from "react";
+import { Link, InertiaLinkProps } from "@inertiajs/react";
+import { createContext, useContext, useState, ReactNode, Dispatch, SetStateAction } from "react";
 
-const DropDownContext = createContext();
+interface DropDownContextType {
+    open: boolean;
+    setOpen: Dispatch<SetStateAction<boolean>>;
+    toggleOpen: () => void;
+}
 
-const Dropdown = ({ children }) => {
-    const [open, setOpen] = useState(false);
+const DropDownContext = createContext<DropDownContextType | undefined>(undefined);
+
+interface DropdownProps {
+    children: ReactNode;
+}
+
+const Dropdown = ({ children }: DropdownProps) => {
+    const [open, setOpen] = useState<boolean>(false);
 
     const toggleOpen = () => {
         setOpen((previousState) => !previousState);
@@ -18,8 +28,16 @@ const Dropdown = ({ children }) => {
     );
 };
 
-const Trigger = ({ children }) => {
-    const { open, setOpen, toggleOpen } = useContext(DropDownContext);
+interface TriggerProps {
+    children: ReactNode;
+}
+
+const Trigger = ({ children }: TriggerProps) => {
+    const context = useContext(DropDownContext);
+    if (!context) {
+        throw new Error("Trigger must be used within a Dropdown");
+    }
+    const { open, setOpen, toggleOpen } = context;
 
     return (
         <>
@@ -35,13 +53,24 @@ const Trigger = ({ children }) => {
     );
 };
 
+interface ContentProps {
+    align?: "left" | "right";
+    width?: "48";
+    contentClasses?: string;
+    children: ReactNode;
+}
+
 const Content = ({
     align = "right",
     width = "48",
     contentClasses = "py-1 bg-white",
     children,
-}) => {
-    const { open, setOpen } = useContext(DropDownContext);
+}: ContentProps) => {
+    const context = useContext(DropDownContext);
+    if (!context) {
+        throw new Error("Content must be used within a Dropdown");
+    }
+    const { open, setOpen } = context;
 
     let alignmentClasses = "origin-top";
 
@@ -86,7 +115,12 @@ const Content = ({
     );
 };
 
-const DropdownLink = ({ className = "", children, ...props }) => {
+interface DropdownLinkProps extends InertiaLinkProps {
+    className?: string;
+    children: ReactNode;
+}
+
+const DropdownLink = ({ className = "", children, ...props }: DropdownLinkProps) => {
     return (
         <Link
             {...props}

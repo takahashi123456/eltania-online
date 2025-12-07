@@ -120,7 +120,7 @@ export default function Create() {
                                     <label className="block text-sm font-medium mb-4">
                                         職業を選択
                                     </label>
-                                    <div className="grid grid-cols-2 gap-4">
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                         {Object.entries(classData).map(
                                             ([key, info]) => (
                                                 <div
