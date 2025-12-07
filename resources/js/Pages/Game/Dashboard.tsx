@@ -324,9 +324,12 @@ export default function Dashboard({
                     {/* アクションボタン */}
                     {/* アクションボタン */}
                     <div className="mt-6 grid grid-cols-2 md:grid-cols-4 gap-4">
-                        <button className="bg-blue-600 hover:bg-blue-700 text-white font-bold py-4 px-6 rounded-lg transition">
+                        <a
+                            href={route("game.battle")}
+                            className="bg-blue-600 hover:bg-blue-700 text-white font-bold py-4 px-6 rounded-lg transition text-center flex items-center justify-center"
+                        >
                             冒険に出る
-                        </button>
+                        </a>
 
                         <a
                             href={route("game.internal")}

@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Models\Character;
 use App\Models\ConstructionQueue;
 use App\Models\GameTurn;
 use App\Models\Resource;
@@ -46,6 +47,25 @@ class ProcessGameTurn extends Command
 
         if ($constructionCount > 0) {
             $this->info("Progressed {$constructionCount} construction queues");
+        }
+
+        // 全キャラクターのHP/MPを20%回復
+        $characters = Character::all();
+        $healedCount = 0;
+
+        foreach ($characters as $character) {
+            $hpRecovery = (int) ceil($character->max_hp * 0.2);
+            $mpRecovery = (int) ceil($character->max_mp * 0.2);
+
+            $character->hp = min($character->hp + $hpRecovery, $character->max_hp);
+            $character->mp = min($character->mp + $mpRecovery, $character->max_mp);
+            $character->save();
+
+            $healedCount++;
+        }
+
+        if ($healedCount > 0) {
+            $this->info("Recovered HP/MP for {$healedCount} characters");
         }
 
         $this->info("Next turn at: {$gameTurn->next_turn_at}");

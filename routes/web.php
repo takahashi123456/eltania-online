@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\BattleController;
 use App\Http\Controllers\CharacterController;
 use App\Http\Controllers\FacilityController;
 use App\Http\Controllers\ProfileController;
@@ -38,6 +39,12 @@ Route::middleware('auth')->group(function () {
     // 内政管理
     Route::get('/game/internal', [FacilityController::class, 'index'])->name('game.internal');
     Route::post('/game/facility/construct', [FacilityController::class, 'construct'])->name('facility.construct');
+    // バトル関連
+    Route::get('/game/battle', [BattleController::class, 'index'])->name('game.battle');
+    Route::post('/game/battle/start', [BattleController::class, 'start'])->name('game.battle.start');
+    Route::get('/game/battle/{battle}', [BattleController::class, 'show'])->name('game.battle.show');
+    Route::post('/game/battle/{battle}/attack', [BattleController::class, 'attack'])->name('game.battle.attack');
+    Route::post('/game/battle/{battle}/flee', [BattleController::class, 'flee'])->name('game.battle.flee');
 });
 
 require __DIR__.'/auth.php';

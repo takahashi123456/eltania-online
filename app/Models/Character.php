@@ -53,6 +53,11 @@ class Character extends Model
         return $this->hasMany(Territory::class);
     }
 
+    public function battles(): HasMany
+    {
+        return $this->hasMany(Battle::class);
+    }
+
     // 職業別の初期ステータスを取得
     public static function getClassStats(string $class): array
     {
@@ -115,5 +120,62 @@ class Character extends Model
             ],
             default => throw new \InvalidArgumentException("Invalid class: {$class}"),
         };
+    }
+
+    /**
+     * 経験値を獲得してレベルアップ判定
+     */
+    public function gainExperience(int $amount): int
+    {
+        $this->experience += $amount;
+        $levelUps = 0;
+
+        // レベルアップ判定（必要経験値に到達したら繰り返しレベルアップ）
+        while ($this->experience >= $this->getRequiredExperience()) {
+            $this->experience -= $this->getRequiredExperience();
+            $this->levelUp();
+            $levelUps++;
+        }
+
+        $this->save();
+
+        return $levelUps;
+    }
+
+    /**
+     * レベルアップ処理（ステータス上昇）
+     */
+    public function levelUp(): void
+    {
+        $this->level += 1;
+
+        // ステータスを成長率で上昇
+        $this->max_hp = (int) ($this->max_hp * $this->hp_growth);
+        $this->max_mp = (int) ($this->max_mp * $this->mp_growth);
+        $this->attack = (int) ($this->attack * $this->attack_growth);
+        $this->magic_attack = (int) ($this->magic_attack * $this->magic_attack_growth);
+        $this->defense = (int) ($this->defense * $this->defense_growth);
+        $this->speed = (int) ($this->speed * $this->speed_growth);
+
+        // HPとMPを全回復
+        $this->heal();
+    }
+
+    /**
+     * 次のレベルに必要な経験値を計算
+     * レベル * 100 の経験値が必要
+     */
+    public function getRequiredExperience(): int
+    {
+        return $this->level * 100;
+    }
+
+    /**
+     * HPとMPを全回復
+     */
+    public function heal(): void
+    {
+        $this->hp = $this->max_hp;
+        $this->mp = $this->max_mp;
     }
 }

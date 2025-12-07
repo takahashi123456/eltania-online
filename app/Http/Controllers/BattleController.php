@@ -1,0 +1,159 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Battle;
+use App\Models\MonsterType;
+use Illuminate\Http\Request;
+use Inertia\Inertia;
+
+class BattleController extends Controller
+{
+    /**
+     * モンスター一覧を表示
+     */
+    public function index()
+    {
+        $monsters = MonsterType::all();
+
+        return Inertia::render('Game/Battle/Index', [
+            'monsters' => $monsters,
+        ]);
+    }
+
+    /**
+     * 指定されたモンスターとの戦闘を開始
+     */
+    public function start(Request $request)
+    {
+        $validated = $request->validate([
+            'monster_type_id' => 'required|exists:monster_types,id',
+        ]);
+
+        $character = auth()->user()->characters()->first();
+
+        if (! $character) {
+            return redirect()->route('character.create');
+        }
+
+        // 進行中のバトルがあるかチェック
+        $existingBattle = $character->battles()
+            ->where('status', 'in_progress')
+            ->first();
+
+        if ($existingBattle) {
+            return redirect()->route('game.battle.show', $existingBattle);
+        }
+
+        $monsterType = MonsterType::findOrFail($validated['monster_type_id']);
+
+        // 新しいバトルを作成
+        $battle = Battle::create([
+            'character_id' => $character->id,
+            'monster_type_id' => $monsterType->id,
+            'character_current_hp' => $character->hp,
+            'character_max_hp' => $character->max_hp,
+            'monster_current_hp' => $monsterType->hp,
+            'monster_max_hp' => $monsterType->hp,
+            'turn' => 1,
+            'status' => 'in_progress',
+            'log' => [],
+        ]);
+
+        return redirect()->route('game.battle.show', $battle);
+    }
+
+    /**
+     * バトル画面を表示
+     */
+    public function show(Battle $battle)
+    {
+        $battle->load(['character', 'monsterType']);
+
+        // 他のユーザーのバトルにはアクセスできない
+        if ($battle->character->user_id !== auth()->id()) {
+            abort(403);
+        }
+
+        return Inertia::render('Game/Battle/Arena', [
+            'battle' => $battle,
+        ]);
+    }
+
+    /**
+     * プレイヤーの攻撃を実行
+     */
+    public function attack(Battle $battle)
+    {
+        // 他のユーザーのバトルには操作できない
+        if ($battle->character->user_id !== auth()->id()) {
+            abort(403);
+        }
+
+        // バトルが進行中でなければ操作できない
+        if ($battle->status !== 'in_progress') {
+            return redirect()->route('game.battle.show', $battle);
+        }
+
+        $character = $battle->character;
+
+        // プレイヤーの攻撃
+        $battle->playerAttack();
+
+        // バトル終了判定
+        if ($battle->isFinished()) {
+            if ($battle->status === 'player_win') {
+                $battle->processRewards();
+            }
+            // 戦闘後のキャラクターHPを保存
+            $character->hp = $battle->character_current_hp;
+            $character->save();
+            return redirect()->route('game.battle.show', $battle);
+        }
+
+        // モンスターの攻撃
+        $battle->monsterAttack();
+
+        // 再度バトル終了判定
+        if ($battle->isFinished()) {
+            if ($battle->status === 'player_win') {
+                $battle->processRewards();
+            }
+            // 戦闘後のキャラクターHPを保存
+            $character->hp = $battle->character_current_hp;
+            $character->save();
+        }
+
+        // ターンを進める
+        $battle->turn += 1;
+        $battle->save();
+
+        // 戦闘中のキャラクターHPを保存
+        $character->hp = $battle->character_current_hp;
+        $character->save();
+
+        return redirect()->route('game.battle.show', $battle);
+    }
+
+    /**
+     * 戦闘から逃げる
+     */
+    public function flee(Battle $battle)
+    {
+        // 他のユーザーのバトルには操作できない
+        if ($battle->character->user_id !== auth()->id()) {
+            abort(403);
+        }
+
+        // バトルが進行中でなければ操作できない
+        if ($battle->status !== 'in_progress') {
+            return redirect()->route('game.battle.show', $battle);
+        }
+
+        // バトルを逃走状態に更新
+        $battle->status = 'fled';
+        $battle->save();
+
+        return redirect()->route('game.dashboard')->with('message', '戦闘から逃げました。');
+    }
+}
