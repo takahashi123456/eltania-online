@@ -1,11 +1,18 @@
-import { Link } from "@inertiajs/react";
+import { Link, InertiaLinkProps } from "@inertiajs/react";
+import { ReactNode } from "react";
+
+interface NavLinkProps extends InertiaLinkProps {
+    active?: boolean;
+    className?: string;
+    children?: ReactNode;
+}
 
 export default function NavLink({
     active = false,
     className = "",
     children,
     ...props
-}) {
+}: NavLinkProps) {
     return (
         <Link
             {...props}
