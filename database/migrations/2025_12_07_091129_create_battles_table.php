@@ -17,7 +17,10 @@ return new class extends Migration
             $table->foreignId('monster_type_id')->constrained()->onDelete('cascade');
 
             // 戦闘状態
-            $table->enum('status', ['ongoing', 'won', 'lost'])->default('ongoing');
+            $table->enum('status', ['in_progress', 'player_win', 'monster_win', 'fled'])->default('in_progress');
+
+            // ターン数
+            $table->integer('turn')->default(1);
 
             // モンスターの現在HP
             $table->integer('monster_current_hp');
@@ -31,8 +34,8 @@ return new class extends Migration
             $table->json('log')->nullable();
 
             // 報酬
-            $table->integer('experience_gained')->default(0);
-            $table->integer('gold_gained')->default(0);
+            $table->integer('experience_earned')->default(0);
+            $table->integer('gold_earned')->default(0);
 
             $table->timestamps();
         });
