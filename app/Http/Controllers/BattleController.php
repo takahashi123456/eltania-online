@@ -225,6 +225,11 @@ class BattleController extends Controller
         $battle->status = 'fled';
         $battle->save();
 
+        // 戦闘の開始場所に応じて戻り先を変える
+        if ($battle->source === 'dungeon') {
+            return redirect()->route('dungeon.explore')->with('message', '戦闘から逃げました。');
+        }
+
         return redirect()->route('game.dashboard')->with('message', '戦闘から逃げました。');
     }
 }

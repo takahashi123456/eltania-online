@@ -13,6 +13,7 @@ class DungeonExploration extends Model
         'current_floor',
         'position_x',
         'position_y',
+        'direction',
         'explored_tiles',
     ];
 
