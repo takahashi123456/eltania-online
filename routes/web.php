@@ -44,6 +44,7 @@ Route::middleware('auth')->group(function () {
     Route::post('/game/battle/start', [BattleController::class, 'start'])->name('game.battle.start');
     Route::get('/game/battle/{battle}', [BattleController::class, 'show'])->name('game.battle.show');
     Route::post('/game/battle/{battle}/attack', [BattleController::class, 'attack'])->name('game.battle.attack');
+    Route::post('/game/battle/{battle}/magic', [BattleController::class, 'useMagic'])->name('game.battle.magic');
     Route::post('/game/battle/{battle}/flee', [BattleController::class, 'flee'])->name('game.battle.flee');
 });
 

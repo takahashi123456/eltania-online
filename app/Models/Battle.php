@@ -15,6 +15,8 @@ class Battle extends Model
         'monster_type_id',
         'character_current_hp',
         'character_max_hp',
+        'character_current_mp',
+        'character_max_mp',
         'monster_current_hp',
         'monster_max_hp',
         'turn',
@@ -67,6 +69,68 @@ class Battle extends Model
             'monster_hp' => $this->monster_current_hp,
         ];
         $this->log = $log;
+
+        $this->save();
+    }
+
+    /**
+     * プレイヤーの魔法使用処理
+     */
+    public function playerUseMagic(Skill $skill): void
+    {
+        $character = $this->character;
+        $monsterType = $this->monsterType;
+
+        // MPが足りない場合は処理しない
+        if ($this->character_current_mp < $skill->mp_cost) {
+            $log = $this->log ?? [];
+            $log[] = [
+                'turn' => $this->turn,
+                'action' => 'player_magic_failed',
+                'skill_name' => $skill->name,
+                'message' => 'MPが足りません',
+            ];
+            $this->log = $log;
+            $this->save();
+            return;
+        }
+
+        // MPを消費
+        $this->character_current_mp -= $skill->mp_cost;
+
+        if ($skill->type === 'attack') {
+            // 攻撃魔法の場合
+            $damage = max(1, $character->magic_attack * $skill->power_multiplier - floor($monsterType->defense / 2));
+            $this->monster_current_hp = max(0, $this->monster_current_hp - $damage);
+
+            // ログに記録
+            $log = $this->log ?? [];
+            $log[] = [
+                'turn' => $this->turn,
+                'action' => 'player_magic_attack',
+                'skill_name' => $skill->name,
+                'damage' => $damage,
+                'mp_used' => $skill->mp_cost,
+                'monster_hp' => $this->monster_current_hp,
+            ];
+            $this->log = $log;
+        } elseif ($skill->type === 'heal') {
+            // 回復魔法の場合
+            $healAmount = (int) ($this->character_max_hp * ($skill->heal_percentage / 100));
+            $this->character_current_hp = min($this->character_max_hp, $this->character_current_hp + $healAmount);
+
+            // ログに記録
+            $log = $this->log ?? [];
+            $log[] = [
+                'turn' => $this->turn,
+                'action' => 'player_heal',
+                'skill_name' => $skill->name,
+                'heal_amount' => $healAmount,
+                'mp_used' => $skill->mp_cost,
+                'character_hp' => $this->character_current_hp,
+            ];
+            $this->log = $log;
+        }
 
         $this->save();
     }
