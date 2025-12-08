@@ -24,6 +24,9 @@ class DatabaseSeeder extends Seeder
         $this->call([
             FacilityTypeSeeder::class,
             MonsterTypeSeeder::class,
+            TroopTypeSeeder::class,
+            SkillSeeder::class,
+            NeutralTerritorySeeder::class,
         ]);
     }
 }

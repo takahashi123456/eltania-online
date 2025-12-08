@@ -15,13 +15,49 @@ class FacilityController extends Controller
     public function index(): Response
     {
         $character = auth()->user()->characters()->first();
-        $territory = $character->territories()->with(['facilities.facilityType', 'constructionQueues.facilityType', 'resource'])->first();
+        $territory = $this->getCurrentTerritory($character);
         $facilityTypes = FacilityType::all();
 
         return Inertia::render('Game/Internal', [
             'territory' => $territory,
             'facilityTypes' => $facilityTypes,
         ]);
+    }
+
+    // 現在選択中の領地を取得
+    private function getCurrentTerritory($character)
+    {
+        $territoryId = session('current_territory_id');
+
+        if ($territoryId) {
+            $territory = $character->territories()
+                ->with(['facilities.facilityType', 'constructionQueues.facilityType', 'resource'])
+                ->find($territoryId);
+
+            if ($territory) {
+                return $territory;
+            }
+        }
+
+        $territory = $character->territories()
+            ->with(['facilities.facilityType', 'constructionQueues.facilityType', 'resource'])
+            ->where('is_capital', true)
+            ->first();
+
+        if ($territory) {
+            session(['current_territory_id' => $territory->id]);
+            return $territory;
+        }
+
+        $territory = $character->territories()
+            ->with(['facilities.facilityType', 'constructionQueues.facilityType', 'resource'])
+            ->first();
+
+        if ($territory) {
+            session(['current_territory_id' => $territory->id]);
+        }
+
+        return $territory;
     }
 
     // 施設を建設

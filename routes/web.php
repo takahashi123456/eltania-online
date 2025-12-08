@@ -4,6 +4,9 @@ use App\Http\Controllers\BattleController;
 use App\Http\Controllers\CharacterController;
 use App\Http\Controllers\FacilityController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\ResourceTransferController;
+use App\Http\Controllers\TroopController;
+use App\Http\Controllers\WarController;
 use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
@@ -36,9 +39,22 @@ Route::middleware('auth')->group(function () {
     Route::get('/character/create', [CharacterController::class, 'create'])->name('character.create');
     Route::post('/character', [CharacterController::class, 'store'])->name('character.store');
     Route::get('/game', [CharacterController::class, 'index'])->name('game.dashboard');
+    Route::post('/game/territory/switch', [CharacterController::class, 'switchTerritory'])->name('territory.switch');
     // 内政管理
     Route::get('/game/internal', [FacilityController::class, 'index'])->name('game.internal');
     Route::post('/game/facility/construct', [FacilityController::class, 'construct'])->name('facility.construct');
+    // 軍事管理
+    Route::get('/game/military', [TroopController::class, 'index'])->name('game.military');
+    Route::post('/game/troop/train', [TroopController::class, 'train'])->name('troop.train');
+    // 資源輸送
+    Route::get('/game/transfer', [ResourceTransferController::class, 'index'])->name('game.transfer');
+    Route::post('/game/transfer', [ResourceTransferController::class, 'store'])->name('transfer.store');
+    Route::delete('/game/transfer/{transfer}', [ResourceTransferController::class, 'cancel'])->name('transfer.cancel');
+    // 戦争
+    Route::get('/game/war', [WarController::class, 'index'])->name('war.index');
+    Route::get('/game/war/attack/{territory}', [WarController::class, 'create'])->name('war.create');
+    Route::post('/game/war/attack', [WarController::class, 'store'])->name('war.store');
+    Route::get('/game/war/{war}', [WarController::class, 'show'])->name('war.show');
     // バトル関連
     Route::get('/game/battle', [BattleController::class, 'index'])->name('game.battle');
     Route::post('/game/battle/start', [BattleController::class, 'start'])->name('game.battle.start');
