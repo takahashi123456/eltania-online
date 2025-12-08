@@ -3,8 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Models\Character;
-use App\Models\Resource;  // ← この行を追加
-use App\Models\Territory;   // ← この行を追加
+use App\Models\Resource;
+use App\Models\Skill;
+use App\Models\Territory;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -62,6 +63,13 @@ class CharacterController extends Controller
         Resource::create([
             'territory_id' => $territory->id,
         ]);
+
+        // 初期スキルを付与
+        $initialSkillNames = Character::getInitialSkills($validated['class']);
+        if (!empty($initialSkillNames)) {
+            $skills = Skill::whereIn('name', $initialSkillNames)->get();
+            $character->skills()->attach($skills);
+        }
 
         return redirect()->route('dashboard');
     }

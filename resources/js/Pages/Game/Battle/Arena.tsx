@@ -20,6 +20,17 @@ interface MonsterType {
     experience: number;
 }
 
+interface Skill {
+    id: number;
+    name: string;
+    description: string;
+    type: "attack" | "heal";
+    element: string | null;
+    mp_cost: number;
+    power_multiplier: number | null;
+    heal_percentage: number | null;
+}
+
 interface Character {
     id: number;
     name: string;
@@ -34,6 +45,7 @@ interface Character {
     defense: number;
     speed: number;
     experience: number;
+    skills: Skill[];
 }
 
 interface BattleLogEntry {
@@ -45,6 +57,10 @@ interface BattleLogEntry {
     gold?: number;
     experience?: number;
     level_ups?: number;
+    skill_name?: string;
+    heal_amount?: number;
+    mp_used?: number;
+    message?: string;
 }
 
 interface Battle {
@@ -53,6 +69,8 @@ interface Battle {
     monster_type_id: number;
     character_current_hp: number;
     character_max_hp: number;
+    character_current_mp: number;
+    character_max_mp: number;
     monster_current_hp: number;
     monster_max_hp: number;
     turn: number;
@@ -70,12 +88,25 @@ interface Props {
 
 export default function Arena({ battle }: Props) {
     const [processing, setProcessing] = useState(false);
+    const [showMagicMenu, setShowMagicMenu] = useState(false);
 
     const attack = () => {
         setProcessing(true);
         router.post(
             route("game.battle.attack", battle.id),
             {},
+            {
+                onFinish: () => setProcessing(false),
+            },
+        );
+    };
+
+    const useMagic = (skillId: number) => {
+        setProcessing(true);
+        setShowMagicMenu(false);
+        router.post(
+            route("game.battle.magic", battle.id),
+            { skill_id: skillId },
             {
                 onFinish: () => setProcessing(false),
             },
@@ -114,6 +145,12 @@ export default function Arena({ battle }: Props) {
         switch (logEntry.action) {
             case "player_attack":
                 return `${battle.character.name}の攻撃！`;
+            case "player_magic_attack":
+                return `${battle.character.name}は${logEntry.skill_name}を唱えた！`;
+            case "player_heal":
+                return `${battle.character.name}は${logEntry.skill_name}を唱えた！`;
+            case "player_magic_failed":
+                return `${battle.character.name}は${logEntry.skill_name}を使おうとしたが、MPが足りない！`;
             case "monster_attack":
                 return `${battle.monster_type.name}の攻撃！`;
             case "rewards":
@@ -172,6 +209,26 @@ export default function Arena({ battle }: Props) {
                                                 className={`h-full transition-all duration-500 ${getHpBarColor(characterHpPercent)}`}
                                                 style={{
                                                     width: `${characterHpPercent}%`,
+                                                }}
+                                            />
+                                        </div>
+                                    </div>
+
+                                    <div className="mb-2">
+                                        <div className="mb-1 flex justify-between text-sm">
+                                            <span className="font-semibold">
+                                                MP
+                                            </span>
+                                            <span>
+                                                {battle.character_current_mp} /{" "}
+                                                {battle.character_max_mp}
+                                            </span>
+                                        </div>
+                                        <div className="h-4 overflow-hidden rounded-full bg-gray-200 dark:bg-gray-700">
+                                            <div
+                                                className="h-full bg-blue-500 transition-all duration-500"
+                                                style={{
+                                                    width: `${(battle.character_current_mp / battle.character_max_mp) * 100}%`,
                                                 }}
                                             />
                                         </div>
@@ -251,21 +308,93 @@ export default function Arena({ battle }: Props) {
 
                             {/* アクションボタン */}
                             {battle.status === "in_progress" && (
-                                <div className="mb-8 flex justify-center gap-4">
-                                    <PrimaryButton
-                                        onClick={attack}
-                                        disabled={processing}
-                                        className="px-8 py-3 text-lg"
-                                    >
-                                        攻撃する
-                                    </PrimaryButton>
-                                    <DangerButton
-                                        onClick={flee}
-                                        disabled={processing}
-                                        className="px-8 py-3 text-lg"
-                                    >
-                                        逃げる
-                                    </DangerButton>
+                                <div className="mb-8">
+                                    <div className="flex justify-center gap-4">
+                                        <PrimaryButton
+                                            onClick={attack}
+                                            disabled={processing}
+                                            className="px-8 py-3 text-lg"
+                                        >
+                                            攻撃する
+                                        </PrimaryButton>
+                                        {battle.character.skills.length > 0 && (
+                                            <SecondaryButton
+                                                onClick={() =>
+                                                    setShowMagicMenu(
+                                                        !showMagicMenu,
+                                                    )
+                                                }
+                                                disabled={processing}
+                                                className="px-8 py-3 text-lg"
+                                            >
+                                                魔法
+                                            </SecondaryButton>
+                                        )}
+                                        <DangerButton
+                                            onClick={flee}
+                                            disabled={processing}
+                                            className="px-8 py-3 text-lg"
+                                        >
+                                            逃げる
+                                        </DangerButton>
+                                    </div>
+
+                                    {/* 魔法選択メニュー */}
+                                    {showMagicMenu && (
+                                        <div className="mt-4 rounded-lg border border-gray-300 bg-white p-4 dark:border-gray-600 dark:bg-gray-800">
+                                            <h3 className="mb-3 text-lg font-bold">
+                                                魔法を選択
+                                            </h3>
+                                            <div className="grid gap-2">
+                                                {battle.character.skills.map(
+                                                    (skill) => (
+                                                        <button
+                                                            key={skill.id}
+                                                            onClick={() =>
+                                                                useMagic(
+                                                                    skill.id,
+                                                                )
+                                                            }
+                                                            disabled={
+                                                                processing ||
+                                                                battle.character_current_mp <
+                                                                    skill.mp_cost
+                                                            }
+                                                            className="rounded-lg border border-gray-300 p-3 text-left transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-gray-600 dark:hover:bg-gray-700"
+                                                        >
+                                                            <div className="flex items-center justify-between">
+                                                                <div>
+                                                                    <div className="font-semibold">
+                                                                        {
+                                                                            skill.name
+                                                                        }{" "}
+                                                                        <span className="text-sm text-blue-600 dark:text-blue-400">
+                                                                            (MP:{" "}
+                                                                            {
+                                                                                skill.mp_cost
+                                                                            }
+                                                                            )
+                                                                        </span>
+                                                                    </div>
+                                                                    <div className="text-sm text-gray-600 dark:text-gray-400">
+                                                                        {
+                                                                            skill.description
+                                                                        }
+                                                                    </div>
+                                                                </div>
+                                                                {battle.character_current_mp <
+                                                                    skill.mp_cost && (
+                                                                    <span className="text-sm text-red-600 dark:text-red-400">
+                                                                        MP不足
+                                                                    </span>
+                                                                )}
+                                                            </div>
+                                                        </button>
+                                                    ),
+                                                )}
+                                            </div>
+                                        </div>
+                                    )}
                                 </div>
                             )}
 
@@ -376,17 +505,32 @@ export default function Arena({ battle }: Props) {
                                                 <div>
                                                     <span
                                                         className={
-                                                            entry.action ===
-                                                            "player_attack"
+                                                            entry.action.startsWith(
+                                                                "player",
+                                                            )
                                                                 ? "font-semibold text-blue-600 dark:text-blue-400"
                                                                 : "font-semibold text-red-600 dark:text-red-400"
                                                         }
                                                     >
                                                         {getActionText(entry)}
                                                     </span>
-                                                    <span className="ml-2">
-                                                        {entry.damage}のダメージ！
-                                                    </span>
+                                                    {entry.damage && (
+                                                        <span className="ml-2">
+                                                            {entry.damage}
+                                                            のダメージ！
+                                                        </span>
+                                                    )}
+                                                    {entry.heal_amount && (
+                                                        <span className="ml-2">
+                                                            {entry.heal_amount}
+                                                            回復！
+                                                        </span>
+                                                    )}
+                                                    {entry.mp_used && (
+                                                        <span className="ml-2 text-xs text-blue-600 dark:text-blue-400">
+                                                            (MP -{entry.mp_used})
+                                                        </span>
+                                                    )}
                                                     {entry.character_hp !==
                                                         undefined && (
                                                         <span className="ml-2 text-xs text-gray-600 dark:text-gray-400">

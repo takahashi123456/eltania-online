@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Character extends Model
@@ -56,6 +57,11 @@ class Character extends Model
     public function battles(): HasMany
     {
         return $this->hasMany(Battle::class);
+    }
+
+    public function skills(): BelongsToMany
+    {
+        return $this->belongsToMany(Skill::class, 'character_skills');
     }
 
     // 職業別の初期ステータスを取得
@@ -119,6 +125,18 @@ class Character extends Model
                 'speed_growth' => 1.20,
             ],
             default => throw new \InvalidArgumentException("Invalid class: {$class}"),
+        };
+    }
+
+    // 職業別の初期スキルを取得
+    public static function getInitialSkills(string $class): array
+    {
+        return match ($class) {
+            'warrior' => [],
+            'mage' => ['ファイア', 'ヒール'],
+            'merchant' => ['ヒール'],
+            'thief' => [],
+            default => [],
         };
     }
 
