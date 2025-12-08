@@ -27,6 +27,7 @@ class DatabaseSeeder extends Seeder
             TroopTypeSeeder::class,
             SkillSeeder::class,
             NeutralTerritorySeeder::class,
+            DungeonSeeder::class,
         ]);
     }
 }

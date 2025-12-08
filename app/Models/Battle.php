@@ -21,6 +21,7 @@ class Battle extends Model
         'monster_max_hp',
         'turn',
         'status',
+        'source',
         'log',
         'gold_earned',
         'experience_earned',

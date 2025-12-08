@@ -75,6 +75,7 @@ interface Battle {
     monster_max_hp: number;
     turn: number;
     status: "in_progress" | "player_win" | "monster_win" | "fled";
+    source: "field" | "dungeon";
     log: BattleLogEntry[];
     gold_earned: number | null;
     experience_earned: number | null;
@@ -133,7 +134,11 @@ export default function Arena({ battle }: Props) {
     };
 
     const backToDashboard = () => {
-        router.get(route("game.dashboard"));
+        if (battle.source === "dungeon") {
+            router.get(route("dungeon.explore"));
+        } else {
+            router.get(route("game.dashboard"));
+        }
     };
 
     const characterHpPercent =
@@ -436,7 +441,9 @@ export default function Arena({ battle }: Props) {
                                         onClick={backToDashboard}
                                         className="w-full justify-center"
                                     >
-                                        ダッシュボードに戻る
+                                        {battle.source === "dungeon"
+                                            ? "探索に戻る"
+                                            : "ダッシュボードに戻る"}
                                     </SecondaryButton>
                                 </div>
                             )}
@@ -453,7 +460,9 @@ export default function Arena({ battle }: Props) {
                                         onClick={backToDashboard}
                                         className="w-full justify-center"
                                     >
-                                        ダッシュボードに戻る
+                                        {battle.source === "dungeon"
+                                            ? "探索に戻る"
+                                            : "ダッシュボードに戻る"}
                                     </SecondaryButton>
                                 </div>
                             )}
@@ -470,7 +479,9 @@ export default function Arena({ battle }: Props) {
                                         onClick={backToDashboard}
                                         className="w-full justify-center"
                                     >
-                                        ダッシュボードに戻る
+                                        {battle.source === "dungeon"
+                                            ? "探索に戻る"
+                                            : "ダッシュボードに戻る"}
                                     </SecondaryButton>
                                 </div>
                             )}

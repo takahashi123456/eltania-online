@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\BattleController;
 use App\Http\Controllers\CharacterController;
+use App\Http\Controllers\DungeonController;
 use App\Http\Controllers\FacilityController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ResourceTransferController;
@@ -55,6 +56,14 @@ Route::middleware('auth')->group(function () {
     Route::get('/game/war/attack/{territory}', [WarController::class, 'create'])->name('war.create');
     Route::post('/game/war/attack', [WarController::class, 'store'])->name('war.store');
     Route::get('/game/war/{war}', [WarController::class, 'show'])->name('war.show');
+    // ダンジョン関連
+    Route::get('/game/dungeon', [DungeonController::class, 'index'])->name('dungeon.index');
+    Route::post('/game/dungeon/enter/{dungeonId}', [DungeonController::class, 'enter'])->name('dungeon.enter');
+    Route::get('/game/dungeon/explore', [DungeonController::class, 'explore'])->name('dungeon.explore');
+    Route::post('/game/dungeon/move', [DungeonController::class, 'move'])->name('dungeon.move');
+    Route::post('/game/dungeon/rotate', [DungeonController::class, 'rotate'])->name('dungeon.rotate');
+    Route::post('/game/dungeon/stair', [DungeonController::class, 'stair'])->name('dungeon.stair');
+    Route::post('/game/dungeon/treasure', [DungeonController::class, 'treasure'])->name('dungeon.treasure');
     // バトル関連
     Route::get('/game/battle', [BattleController::class, 'index'])->name('game.battle');
     Route::post('/game/battle/start', [BattleController::class, 'start'])->name('game.battle.start');

@@ -394,12 +394,19 @@ export default function Dashboard({
 
                     {/* アクションボタン */}
                     {/* アクションボタン */}
-                    <div className="mt-6 grid grid-cols-2 md:grid-cols-5 gap-4">
+                    <div className="mt-6 grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
                         <a
                             href={route("game.battle")}
                             className="bg-blue-600 hover:bg-blue-700 text-white font-bold py-4 px-6 rounded-lg transition text-center flex items-center justify-center"
                         >
                             冒険に出る
+                        </a>
+
+                        <a
+                            href={route("dungeon.index")}
+                            className="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-4 px-6 rounded-lg transition text-center flex items-center justify-center"
+                        >
+                            ダンジョン
                         </a>
 
                         <a
