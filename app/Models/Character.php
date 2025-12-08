@@ -64,6 +64,11 @@ class Character extends Model
         return $this->belongsToMany(Skill::class, 'character_skills');
     }
 
+    public function dungeonExplorations(): HasMany
+    {
+        return $this->hasMany(DungeonExploration::class);
+    }
+
     // 職業別の初期ステータスを取得
     public static function getClassStats(string $class): array
     {
