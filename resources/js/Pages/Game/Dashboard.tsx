@@ -1,5 +1,5 @@
 import AuthenticatedLayout from "@/Layouts/AuthenticatedLayout";
-import { Head } from "@inertiajs/react";
+import { Head, router } from "@inertiajs/react";
 import { useState, useEffect } from "react";
 
 interface Resource {
@@ -17,6 +17,7 @@ interface Territory {
     id: number;
     name: string;
     level: number;
+    is_capital: boolean;
     resource: Resource;
 }
 
@@ -39,6 +40,7 @@ interface Character {
 
 interface Props {
     character: Character;
+    currentTerritory: Territory;
     gameTurn: {
         current: number;
         nextTurnAt: string;
@@ -60,10 +62,11 @@ const classNames: Record<string, string> = {
 
 export default function Dashboard({
     character,
+    currentTerritory,
     gameTurn,
     totalProduction,
 }: Props) {
-    const territory = character.territories[0];
+    const territory = currentTerritory;
     const resource = territory?.resource;
 
     // カウントダウンタイマー
@@ -234,11 +237,18 @@ export default function Dashboard({
                                     <div className="space-y-3">
                                         <div>
                                             <p className="text-sm text-gray-600 dark:text-gray-400">
-                                                領地名
+                                                現在の領地
                                             </p>
-                                            <p className="font-semibold text-gray-900 dark:text-gray-100">
-                                                {territory.name}
-                                            </p>
+                                            <div className="flex items-center gap-2">
+                                                <p className="font-semibold text-gray-900 dark:text-gray-100">
+                                                    {territory.name}
+                                                </p>
+                                                {territory.is_capital && (
+                                                    <span className="text-xs px-2 py-1 bg-purple-100 dark:bg-purple-900/30 text-purple-800 dark:text-purple-200 rounded">
+                                                        本拠地
+                                                    </span>
+                                                )}
+                                            </div>
                                         </div>
                                         <div>
                                             <p className="text-sm text-gray-600 dark:text-gray-400">
@@ -248,6 +258,67 @@ export default function Dashboard({
                                                 Lv.{territory.level}
                                             </p>
                                         </div>
+
+                                        {/* 領地一覧 */}
+                                        {character.territories.length > 1 && (
+                                            <div>
+                                                <p className="text-sm text-gray-600 dark:text-gray-400 mb-2">
+                                                    保有領地一覧 (
+                                                    {
+                                                        character.territories
+                                                            .length
+                                                    }
+                                                    )
+                                                </p>
+                                                <div className="space-y-2">
+                                                    {character.territories.map(
+                                                        (t) => (
+                                                            <button
+                                                                key={t.id}
+                                                                onClick={() =>
+                                                                    router.post(
+                                                                        route(
+                                                                            "territory.switch",
+                                                                        ),
+                                                                        {
+                                                                            territory_id:
+                                                                                t.id,
+                                                                        },
+                                                                    )
+                                                                }
+                                                                className={`w-full text-left px-3 py-2 rounded transition ${
+                                                                    t.id ===
+                                                                    territory.id
+                                                                        ? "bg-blue-100 dark:bg-blue-900/30 text-blue-900 dark:text-blue-100 font-semibold"
+                                                                        : "bg-gray-50 dark:bg-gray-700/50 hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-300"
+                                                                }`}
+                                                            >
+                                                                <div className="flex items-center justify-between">
+                                                                    <div className="flex items-center gap-2">
+                                                                        <span className="text-sm">
+                                                                            {
+                                                                                t.name
+                                                                            }
+                                                                        </span>
+                                                                        {t.is_capital && (
+                                                                            <span className="text-xs px-1 py-0.5 bg-purple-100 dark:bg-purple-900/30 text-purple-800 dark:text-purple-200 rounded">
+                                                                                本拠地
+                                                                            </span>
+                                                                        )}
+                                                                    </div>
+                                                                    <span className="text-xs text-gray-500 dark:text-gray-400">
+                                                                        Lv.
+                                                                        {
+                                                                            t.level
+                                                                        }
+                                                                    </span>
+                                                                </div>
+                                                            </button>
+                                                        ),
+                                                    )}
+                                                </div>
+                                            </div>
+                                        )}
                                     </div>
                                 )}
                             </div>
@@ -323,7 +394,7 @@ export default function Dashboard({
 
                     {/* アクションボタン */}
                     {/* アクションボタン */}
-                    <div className="mt-6 grid grid-cols-2 md:grid-cols-4 gap-4">
+                    <div className="mt-6 grid grid-cols-2 md:grid-cols-5 gap-4">
                         <a
                             href={route("game.battle")}
                             className="bg-blue-600 hover:bg-blue-700 text-white font-bold py-4 px-6 rounded-lg transition text-center flex items-center justify-center"
@@ -337,12 +408,21 @@ export default function Dashboard({
                         >
                             内政管理
                         </a>
+                        <a
+                            href={route("game.transfer")}
+                            className="bg-yellow-600 hover:bg-yellow-700 text-white font-bold py-4 px-6 rounded-lg transition text-center flex items-center justify-center"
+                        >
+                            資源輸送
+                        </a>
                         <button className="bg-purple-600 hover:bg-purple-700 text-white font-bold py-4 px-6 rounded-lg transition">
                             外交
                         </button>
-                        <button className="bg-red-600 hover:bg-red-700 text-white font-bold py-4 px-6 rounded-lg transition">
+                        <a
+                            href={route("game.military")}
+                            className="bg-red-600 hover:bg-red-700 text-white font-bold py-4 px-6 rounded-lg transition text-center flex items-center justify-center"
+                        >
                             軍事
-                        </button>
+                        </a>
                     </div>
                 </div>
             </div>

@@ -18,6 +18,8 @@ class Territory extends Model
         'x',
         'y',
         'level',
+        'is_capital',
+        'garrison_defense',
     ];
 
     // リレーション
@@ -34,6 +36,26 @@ class Territory extends Model
     public function constructionQueues(): HasMany
     {
         return $this->hasMany(ConstructionQueue::class);
+    }
+
+    public function troops(): HasMany
+    {
+        return $this->hasMany(Troop::class);
+    }
+
+    public function trainingQueues(): HasMany
+    {
+        return $this->hasMany(TrainingQueue::class);
+    }
+
+    public function outgoingTransfers(): HasMany
+    {
+        return $this->hasMany(ResourceTransfer::class, 'from_territory_id');
+    }
+
+    public function incomingTransfers(): HasMany
+    {
+        return $this->hasMany(ResourceTransfer::class, 'to_territory_id');
     }
 
     // 施設からの総生産量を計算

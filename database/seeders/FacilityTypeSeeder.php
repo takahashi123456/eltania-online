@@ -70,6 +70,21 @@ class FacilityTypeSeeder extends Seeder
                 'gold_production' => 2,
                 'stone_production' => 0,
             ],
+            [
+                'key' => 'barracks',
+                'name' => '兵舎',
+                'description' => '兵士を訓練できる施設',
+                'icon' => '🏰',
+                'base_cost_food' => 200,
+                'base_cost_wood' => 150,
+                'base_cost_gold' => 0,
+                'base_cost_stone' => 100,
+                'base_construction_turns' => 3,
+                'food_production' => 0,
+                'wood_production' => 0,
+                'gold_production' => 0,
+                'stone_production' => 0,
+            ],
         ];
 
         foreach ($facilities as $facility) {

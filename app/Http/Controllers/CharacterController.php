@@ -51,12 +51,13 @@ class CharacterController extends Controller
             'speed_growth' => $classStats['speed_growth'],
         ]);
 
-        // 初期領地を作成
+        // 初期領地を作成（本拠地として）
         $territory = Territory::create([
             'character_id' => $character->id,
             'name' => $character->name.'の領地',
             'x' => rand(1, 100),
             'y' => rand(1, 100),
+            'is_capital' => true,
         ]);
 
         // 初期資源を作成
@@ -85,17 +86,78 @@ class CharacterController extends Controller
 
         $gameTurn = \App\Models\GameTurn::current();
 
-        // 領地の総生産量を取得
-        $territory = $character->territories->first();
+        // 現在選択中の領地を取得
+        $territory = $this->getCurrentTerritory($character);
         $totalProduction = $territory->getTotalProduction();
 
         return Inertia::render('Game/Dashboard', [
             'character' => $character,
+            'currentTerritory' => $territory,
             'gameTurn' => [
                 'current' => $gameTurn->turn_number,
                 'nextTurnAt' => $gameTurn->next_turn_at->toIso8601String(),
             ],
             'totalProduction' => $totalProduction,
         ]);
+    }
+
+    // 領地を切り替え
+    public function switchTerritory(Request $request)
+    {
+        $validated = $request->validate([
+            'territory_id' => 'required|exists:territories,id',
+        ]);
+
+        $character = auth()->user()->characters()->first();
+        $territory = Territory::findOrFail($validated['territory_id']);
+
+        // 自分の領地か確認
+        if ($territory->character_id !== $character->id) {
+            return back()->withErrors(['error' => '自分の領地ではありません']);
+        }
+
+        // セッションに保存
+        session(['current_territory_id' => $territory->id]);
+
+        return back();
+    }
+
+    // 現在選択中の領地を取得
+    private function getCurrentTerritory($character)
+    {
+        $territoryId = session('current_territory_id');
+
+        // セッションに保存されている領地を取得
+        if ($territoryId) {
+            $territory = $character->territories()
+                ->with(['resource', 'facilities.facilityType'])
+                ->find($territoryId);
+
+            if ($territory) {
+                return $territory;
+            }
+        }
+
+        // セッションにない場合は本拠地を優先
+        $territory = $character->territories()
+            ->with(['resource', 'facilities.facilityType'])
+            ->where('is_capital', true)
+            ->first();
+
+        if ($territory) {
+            session(['current_territory_id' => $territory->id]);
+            return $territory;
+        }
+
+        // 本拠地がない場合は最初の領地
+        $territory = $character->territories()
+            ->with(['resource', 'facilities.facilityType'])
+            ->first();
+
+        if ($territory) {
+            session(['current_territory_id' => $territory->id]);
+        }
+
+        return $territory;
     }
 }

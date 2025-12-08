@@ -6,6 +6,8 @@ use App\Models\Character;
 use App\Models\ConstructionQueue;
 use App\Models\GameTurn;
 use App\Models\Resource;
+use App\Models\ResourceTransfer;
+use App\Models\TrainingQueue;
 use Illuminate\Console\Command;
 
 class ProcessGameTurn extends Command
@@ -47,6 +49,32 @@ class ProcessGameTurn extends Command
 
         if ($constructionCount > 0) {
             $this->info("Progressed {$constructionCount} construction queues");
+        }
+
+        // 訓練キューを進行
+        $trainingQueues = TrainingQueue::all();
+        $trainingCount = 0;
+
+        foreach ($trainingQueues as $queue) {
+            $queue->progressTurn();
+            $trainingCount++;
+        }
+
+        if ($trainingCount > 0) {
+            $this->info("Progressed {$trainingCount} training queues");
+        }
+
+        // 資源輸送を進行
+        $transfers = ResourceTransfer::where('status', 'pending')->get();
+        $transferCount = 0;
+
+        foreach ($transfers as $transfer) {
+            $transfer->progressTurn();
+            $transferCount++;
+        }
+
+        if ($transferCount > 0) {
+            $this->info("Progressed {$transferCount} resource transfers");
         }
 
         // 全キャラクターのHP/MPを20%回復
