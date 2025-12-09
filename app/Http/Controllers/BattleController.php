@@ -48,14 +48,17 @@ class BattleController extends Controller
 
         $monsterType = MonsterType::findOrFail($validated['monster_type_id']);
 
-        // 新しいバトルを作成
+        // 装備込みの総合ステータスを取得
+        $totalStats = $character->getTotalStats();
+
+        // 新しいバトルを作成（装備込みのステータスを使用）
         $battle = Battle::create([
             'character_id' => $character->id,
             'monster_type_id' => $monsterType->id,
-            'character_current_hp' => $character->hp,
-            'character_max_hp' => $character->max_hp,
-            'character_current_mp' => $character->mp,
-            'character_max_mp' => $character->max_mp,
+            'character_current_hp' => $totalStats['hp'],
+            'character_max_hp' => $totalStats['max_hp'],
+            'character_current_mp' => $totalStats['mp'],
+            'character_max_mp' => $totalStats['max_mp'],
             'monster_current_hp' => $monsterType->hp,
             'monster_max_hp' => $monsterType->hp,
             'turn' => 1,

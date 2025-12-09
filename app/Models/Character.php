@@ -69,6 +69,16 @@ class Character extends Model
         return $this->hasMany(DungeonExploration::class);
     }
 
+    public function inventory(): HasMany
+    {
+        return $this->hasMany(Inventory::class);
+    }
+
+    public function equippedItems(): HasMany
+    {
+        return $this->hasMany(EquippedItem::class);
+    }
+
     // 職業別の初期ステータスを取得
     public static function getClassStats(string $class): array
     {
@@ -200,5 +210,106 @@ class Character extends Model
     {
         $this->hp = $this->max_hp;
         $this->mp = $this->max_mp;
+    }
+
+    /**
+     * 装備込みの総合ステータスを取得
+     */
+    public function getTotalStats(): array
+    {
+        $baseStats = [
+            'hp' => $this->hp,
+            'max_hp' => $this->max_hp,
+            'mp' => $this->mp,
+            'max_mp' => $this->max_mp,
+            'attack' => $this->attack,
+            'magic_attack' => $this->magic_attack,
+            'defense' => $this->defense,
+            'speed' => $this->speed,
+        ];
+
+        // 装備品のボーナスを加算
+        $equipped = $this->equippedItems()->with('equipmentType')->get();
+
+        foreach ($equipped as $equippedItem) {
+            $equipment = $equippedItem->equipmentType;
+            $baseStats['max_hp'] += $equipment->hp_bonus ?? 0;
+            $baseStats['max_mp'] += $equipment->mp_bonus ?? 0;
+            $baseStats['attack'] += $equipment->attack_bonus ?? 0;
+            $baseStats['magic_attack'] += $equipment->magic_attack_bonus ?? 0;
+            $baseStats['defense'] += $equipment->defense_bonus ?? 0;
+            $baseStats['speed'] += $equipment->speed_bonus ?? 0;
+        }
+
+        return $baseStats;
+    }
+
+    /**
+     * 装備品を装備する
+     *
+     * @param int $equipmentTypeId 装備品タイプID
+     * @param string $slot スロット (weapon, head, body, accessory)
+     * @return bool|string 成功時true、失敗時エラーメッセージ
+     */
+    public function equipItem(int $equipmentTypeId, string $slot): bool|string
+    {
+        $equipment = EquipmentType::find($equipmentTypeId);
+
+        if (!$equipment) {
+            return '装備品が見つかりません';
+        }
+
+        // レベル要件チェック
+        if ($this->level < $equipment->level_requirement) {
+            return "レベル{$equipment->level_requirement}以上が必要です";
+        }
+
+        // インベントリに存在するかチェック
+        if (!Inventory::hasItem($this->id, $equipmentTypeId)) {
+            return 'この装備品を所持していません';
+        }
+
+        // 既に装備している場合は外す
+        $existingEquip = $this->equippedItems()->where('slot', $slot)->first();
+        if ($existingEquip) {
+            $this->unequipItem($slot);
+        }
+
+        // 装備する
+        EquippedItem::create([
+            'character_id' => $this->id,
+            'slot' => $slot,
+            'equipment_type_id' => $equipmentTypeId,
+        ]);
+
+        // インベントリから削除
+        Inventory::removeItem($this->id, $equipmentTypeId, 1);
+
+        return true;
+    }
+
+    /**
+     * 装備品を外す
+     *
+     * @param string $slot スロット (weapon, head, body, accessory)
+     * @return bool|string 成功時true、失敗時エラーメッセージ
+     */
+    public function unequipItem(string $slot): bool|string
+    {
+        $equippedItem = $this->equippedItems()->where('slot', $slot)->first();
+
+        if (!$equippedItem) {
+            return 'そのスロットには何も装備していません';
+        }
+
+        $equipmentTypeId = $equippedItem->equipment_type_id;
+
+        // 装備を外す
+        $equippedItem->delete();
+
+        // インベントリに戻す
+        Inventory::addItem($this->id, $equipmentTypeId, 1);
+
+        return true;
     }
 }

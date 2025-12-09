@@ -5,6 +5,8 @@ namespace App\Http\Controllers;
 use App\Models\Dungeon;
 use App\Models\DungeonExploration;
 use App\Models\DungeonMap;
+use App\Models\EquipmentType;
+use App\Models\Inventory;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -347,25 +349,63 @@ class DungeonController extends Controller
         $map->map_data = $mapData;
         $map->save();
 
-        // 報酬を付与
-        $reward = $this->generateReward($foundTreasure[2], $exploration->current_floor);
-        $territory = $character->territories()->where('is_capital', true)->first();
-
-        if ($territory && $territory->resource) {
-            $territory->resource->food += $reward['food'];
-            $territory->resource->wood += $reward['wood'];
-            $territory->resource->gold += $reward['gold'];
-            $territory->resource->stone += $reward['stone'];
-            $territory->resource->save();
-        }
-
-        // 獲得した資源のメッセージを作成
+        // 宝箱の種類を取得
+        $treasureType = $foundTreasure[2];
         $message = "宝箱を開けた！";
         $items = [];
-        if ($reward['food'] > 0) $items[] = "食糧{$reward['food']}";
-        if ($reward['wood'] > 0) $items[] = "木材{$reward['wood']}";
-        if ($reward['gold'] > 0) $items[] = "金{$reward['gold']}";
-        if ($reward['stone'] > 0) $items[] = "石材{$reward['stone']}";
+
+        // 装備品の場合
+        if ($treasureType === 'equipment' && isset($foundTreasure[3])) {
+            $equipmentId = $foundTreasure[3];
+            $equipment = EquipmentType::find($equipmentId);
+
+            if ($equipment) {
+                // インベントリに追加
+                Inventory::addItem($character->id, $equipmentId, 1);
+
+                // レア度に応じた表示色を取得
+                $rarityText = match($equipment->rarity) {
+                    'common' => 'コモン',
+                    'uncommon' => 'アンコモン',
+                    'rare' => 'レア',
+                    'epic' => 'エピック',
+                    'legendary' => 'レジェンダリー',
+                    default => '',
+                };
+
+                $items[] = "{$equipment->name}({$rarityText})";
+            }
+        }
+        // ゴールドの場合
+        elseif ($treasureType === 'gold' && isset($foundTreasure[3])) {
+            $goldAmount = $foundTreasure[3];
+            $territory = $character->territories()->where('is_capital', true)->first();
+
+            if ($territory && $territory->resource) {
+                $territory->resource->gold += $goldAmount;
+                $territory->resource->save();
+            }
+
+            $items[] = "金{$goldAmount}";
+        }
+        // 旧形式の宝箱（互換性のため残す）
+        else {
+            $reward = $this->generateReward($treasureType, $exploration->current_floor);
+            $territory = $character->territories()->where('is_capital', true)->first();
+
+            if ($territory && $territory->resource) {
+                $territory->resource->food += $reward['food'];
+                $territory->resource->wood += $reward['wood'];
+                $territory->resource->gold += $reward['gold'];
+                $territory->resource->stone += $reward['stone'];
+                $territory->resource->save();
+            }
+
+            if ($reward['food'] > 0) $items[] = "食糧{$reward['food']}";
+            if ($reward['wood'] > 0) $items[] = "木材{$reward['wood']}";
+            if ($reward['gold'] > 0) $items[] = "金{$reward['gold']}";
+            if ($reward['stone'] > 0) $items[] = "石材{$reward['stone']}";
+        }
 
         if (!empty($items)) {
             $message .= " " . implode('、', $items) . "を手に入れた！";

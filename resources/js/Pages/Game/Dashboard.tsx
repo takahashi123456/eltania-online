@@ -38,6 +38,17 @@ interface Character {
     territories: Territory[];
 }
 
+interface TotalStats {
+    hp: number;
+    max_hp: number;
+    mp: number;
+    max_mp: number;
+    attack: number;
+    magic_attack: number;
+    defense: number;
+    speed: number;
+}
+
 interface Props {
     character: Character;
     currentTerritory: Territory;
@@ -51,6 +62,7 @@ interface Props {
         gold: number;
         stone: number;
     };
+    totalStats: TotalStats;
 }
 
 const classNames: Record<string, string> = {
@@ -65,6 +77,7 @@ export default function Dashboard({
     currentTerritory,
     gameTurn,
     totalProduction,
+    totalStats,
 }: Props) {
     const territory = currentTerritory;
     const resource = territory?.resource;
@@ -195,7 +208,16 @@ export default function Dashboard({
                                                 攻撃力
                                             </p>
                                             <p className="font-semibold text-gray-900 dark:text-gray-100">
-                                                {character.attack}
+                                                {totalStats.attack}
+                                                {totalStats.attack >
+                                                    character.attack && (
+                                                    <span className="ml-1 text-xs text-green-600 dark:text-green-400">
+                                                        (+
+                                                        {totalStats.attack -
+                                                            character.attack}
+                                                        )
+                                                    </span>
+                                                )}
                                             </p>
                                         </div>
                                         <div>
@@ -203,7 +225,16 @@ export default function Dashboard({
                                                 魔法攻撃
                                             </p>
                                             <p className="font-semibold text-gray-900 dark:text-gray-100">
-                                                {character.magic_attack}
+                                                {totalStats.magic_attack}
+                                                {totalStats.magic_attack >
+                                                    character.magic_attack && (
+                                                    <span className="ml-1 text-xs text-green-600 dark:text-green-400">
+                                                        (+
+                                                        {totalStats.magic_attack -
+                                                            character.magic_attack}
+                                                        )
+                                                    </span>
+                                                )}
                                             </p>
                                         </div>
                                         <div>
@@ -211,7 +242,16 @@ export default function Dashboard({
                                                 防御力
                                             </p>
                                             <p className="font-semibold text-gray-900 dark:text-gray-100">
-                                                {character.defense}
+                                                {totalStats.defense}
+                                                {totalStats.defense >
+                                                    character.defense && (
+                                                    <span className="ml-1 text-xs text-green-600 dark:text-green-400">
+                                                        (+
+                                                        {totalStats.defense -
+                                                            character.defense}
+                                                        )
+                                                    </span>
+                                                )}
                                             </p>
                                         </div>
                                         <div>
@@ -219,9 +259,26 @@ export default function Dashboard({
                                                 素早さ
                                             </p>
                                             <p className="font-semibold text-gray-900 dark:text-gray-100">
-                                                {character.speed}
+                                                {totalStats.speed}
+                                                {totalStats.speed >
+                                                    character.speed && (
+                                                    <span className="ml-1 text-xs text-green-600 dark:text-green-400">
+                                                        (+
+                                                        {totalStats.speed -
+                                                            character.speed}
+                                                        )
+                                                    </span>
+                                                )}
                                             </p>
                                         </div>
+                                    </div>
+                                    <div className="mt-4">
+                                        <a
+                                            href={route("equipment.index")}
+                                            className="w-full bg-purple-600 hover:bg-purple-700 text-white font-bold py-2 px-4 rounded-lg transition text-center block"
+                                        >
+                                            装備管理
+                                        </a>
                                     </div>
                                 </div>
                             </div>

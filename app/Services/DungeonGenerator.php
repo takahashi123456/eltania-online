@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Dungeon;
 use App\Models\DungeonMap;
+use App\Models\EquipmentType;
 use App\Models\MonsterType;
 
 class DungeonGenerator
@@ -261,17 +262,142 @@ class DungeonGenerator
         $treasures = [];
         $treasureCount = mt_rand(1, 3);
 
-        $treasureTypes = ['gold', 'potion', 'equipment'];
-
         for ($i = 0; $i < $treasureCount; $i++) {
             $position = $this->getRandomFloorPosition();
             if ($position) {
-                $treasureType = $treasureTypes[array_rand($treasureTypes)];
-                $treasures[] = [$position['x'], $position['y'], $treasureType];
+                // 70%の確率で装備品、30%の確率でゴールド
+                $roll = mt_rand(1, 100);
+
+                if ($roll <= 70) {
+                    // 装備品をドロップ
+                    $equipment = $this->getRandomEquipment($floor);
+                    if ($equipment) {
+                        $treasures[] = [
+                            $position['x'],
+                            $position['y'],
+                            'equipment',
+                            $equipment->id,
+                        ];
+                    } else {
+                        // 装備品が見つからない場合はゴールドにフォールバック
+                        $goldAmount = mt_rand(50, 150) * $floor;
+                        $treasures[] = [
+                            $position['x'],
+                            $position['y'],
+                            'gold',
+                            $goldAmount,
+                        ];
+                    }
+                } else {
+                    // ゴールド（階層に応じて増加）
+                    $goldAmount = mt_rand(50, 150) * $floor;
+                    $treasures[] = [
+                        $position['x'],
+                        $position['y'],
+                        'gold',
+                        $goldAmount,
+                    ];
+                }
             }
         }
 
         return $treasures;
+    }
+
+    /**
+     * レア度に応じた装備品をランダムに取得
+     * 階層が深いほど高レアリティが出やすい
+     */
+    private function getRandomEquipment(int $floor): ?EquipmentType
+    {
+        // レア度ごとの出現確率（階層による補正あり）
+        $rarityWeights = $this->getRarityWeights($floor);
+
+        // 最大5回試行（抽選されたレア度で装備品が見つからない場合は再抽選）
+        for ($attempt = 0; $attempt < 5; $attempt++) {
+            // レア度を抽選
+            $rarity = $this->weightedRandom($rarityWeights);
+
+            // 該当レア度の装備品を取得
+            $equipments = EquipmentType::where('rarity', $rarity)
+                ->where('level_requirement', '<=', $floor * 3) // 階層に応じたレベル制限
+                ->get();
+
+            if ($equipments->isNotEmpty()) {
+                return $equipments->random();
+            }
+        }
+
+        // 5回試行しても見つからない場合は、レベル制限内のすべての装備品からランダムに選択
+        $allEquipments = EquipmentType::where('level_requirement', '<=', $floor * 3)->get();
+        return $allEquipments->isNotEmpty() ? $allEquipments->random() : null;
+    }
+
+    /**
+     * 階層に応じたレア度の重み付けを取得
+     */
+    private function getRarityWeights(int $floor): array
+    {
+        $weights = [
+            EquipmentType::RARITY_COMMON => 50,
+            EquipmentType::RARITY_UNCOMMON => 30,
+            EquipmentType::RARITY_RARE => 15,
+            EquipmentType::RARITY_EPIC => 4,
+            EquipmentType::RARITY_LEGENDARY => 1,
+        ];
+
+        // 階層が深いほど高レアリティの確率を上げる
+        if ($floor >= 3) {
+            $weights[EquipmentType::RARITY_UNCOMMON] += 10;
+            $weights[EquipmentType::RARITY_COMMON] -= 10;
+        }
+
+        if ($floor >= 5) {
+            $weights[EquipmentType::RARITY_RARE] += 10;
+            $weights[EquipmentType::RARITY_UNCOMMON] -= 5;
+            $weights[EquipmentType::RARITY_COMMON] -= 5;
+        }
+
+        if ($floor >= 8) {
+            $weights[EquipmentType::RARITY_EPIC] += 6;
+            $weights[EquipmentType::RARITY_RARE] += 4;
+            $weights[EquipmentType::RARITY_UNCOMMON] -= 5;
+            $weights[EquipmentType::RARITY_COMMON] -= 5;
+        }
+
+        if ($floor >= 10) {
+            $weights[EquipmentType::RARITY_LEGENDARY] += 4;
+            $weights[EquipmentType::RARITY_EPIC] += 6;
+            $weights[EquipmentType::RARITY_COMMON] -= 10;
+        }
+
+        // 負の値にならないよう調整
+        foreach ($weights as $key => $value) {
+            if ($value < 0) {
+                $weights[$key] = 0;
+            }
+        }
+
+        return $weights;
+    }
+
+    /**
+     * 重み付きランダム選択
+     */
+    private function weightedRandom(array $weights): string
+    {
+        $total = array_sum($weights);
+        $random = mt_rand(1, $total);
+
+        $current = 0;
+        foreach ($weights as $key => $weight) {
+            $current += $weight;
+            if ($random <= $current) {
+                return $key;
+            }
+        }
+
+        return array_key_first($weights);
     }
 
     /**

@@ -90,6 +90,9 @@ class CharacterController extends Controller
         $territory = $this->getCurrentTerritory($character);
         $totalProduction = $territory->getTotalProduction();
 
+        // 装備込みの総合ステータスを取得
+        $totalStats = $character->getTotalStats();
+
         return Inertia::render('Game/Dashboard', [
             'character' => $character,
             'currentTerritory' => $territory,
@@ -98,6 +101,7 @@ class CharacterController extends Controller
                 'nextTurnAt' => $gameTurn->next_turn_at->toIso8601String(),
             ],
             'totalProduction' => $totalProduction,
+            'totalStats' => $totalStats,
         ]);
     }
 

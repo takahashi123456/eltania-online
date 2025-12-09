@@ -55,8 +55,11 @@ class Battle extends Model
         $character = $this->character;
         $monsterType = $this->monsterType;
 
+        // 装備込みのステータスを取得
+        $totalStats = $character->getTotalStats();
+
         // ダメージ計算（攻撃力 - 防御力の半分）
-        $damage = max(1, $character->attack - floor($monsterType->defense / 2));
+        $damage = max(1, $totalStats['attack'] - floor($monsterType->defense / 2));
 
         // モンスターのHPを減らす
         $this->monster_current_hp = max(0, $this->monster_current_hp - $damage);
@@ -82,6 +85,9 @@ class Battle extends Model
         $character = $this->character;
         $monsterType = $this->monsterType;
 
+        // 装備込みのステータスを取得
+        $totalStats = $character->getTotalStats();
+
         // MPが足りない場合は処理しない
         if ($this->character_current_mp < $skill->mp_cost) {
             $log = $this->log ?? [];
@@ -100,8 +106,8 @@ class Battle extends Model
         $this->character_current_mp -= $skill->mp_cost;
 
         if ($skill->type === 'attack') {
-            // 攻撃魔法の場合
-            $damage = max(1, $character->magic_attack * $skill->power_multiplier - floor($monsterType->defense / 2));
+            // 攻撃魔法の場合（装備込みの魔法攻撃力を使用）
+            $damage = max(1, $totalStats['magic_attack'] * $skill->power_multiplier - floor($monsterType->defense / 2));
             $this->monster_current_hp = max(0, $this->monster_current_hp - $damage);
 
             // ログに記録
@@ -144,8 +150,11 @@ class Battle extends Model
         $character = $this->character;
         $monsterType = $this->monsterType;
 
-        // ダメージ計算（攻撃力 - 防御力の半分）
-        $damage = max(1, $monsterType->attack - floor($character->defense / 2));
+        // 装備込みのステータスを取得
+        $totalStats = $character->getTotalStats();
+
+        // ダメージ計算（攻撃力 - 防御力の半分）（装備込みの防御力を使用）
+        $damage = max(1, $monsterType->attack - floor($totalStats['defense'] / 2));
 
         // キャラクターのHPを減らす
         $this->character_current_hp = max(0, $this->character_current_hp - $damage);

@@ -3,6 +3,7 @@
 use App\Http\Controllers\BattleController;
 use App\Http\Controllers\CharacterController;
 use App\Http\Controllers\DungeonController;
+use App\Http\Controllers\EquipmentController;
 use App\Http\Controllers\FacilityController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ResourceTransferController;
@@ -64,6 +65,10 @@ Route::middleware('auth')->group(function () {
     Route::post('/game/dungeon/rotate', [DungeonController::class, 'rotate'])->name('dungeon.rotate');
     Route::post('/game/dungeon/stair', [DungeonController::class, 'stair'])->name('dungeon.stair');
     Route::post('/game/dungeon/treasure', [DungeonController::class, 'treasure'])->name('dungeon.treasure');
+    // 装備関連
+    Route::get('/game/equipment', [EquipmentController::class, 'index'])->name('equipment.index');
+    Route::post('/game/equipment/equip', [EquipmentController::class, 'equip'])->name('equipment.equip');
+    Route::post('/game/equipment/unequip', [EquipmentController::class, 'unequip'])->name('equipment.unequip');
     // バトル関連
     Route::get('/game/battle', [BattleController::class, 'index'])->name('game.battle');
     Route::post('/game/battle/start', [BattleController::class, 'start'])->name('game.battle.start');
