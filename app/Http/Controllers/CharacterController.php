@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Character;
+use App\Models\Nation;
 use App\Models\Resource;
 use App\Models\Skill;
 use App\Models\Territory;
@@ -15,7 +16,10 @@ class CharacterController extends Controller
     // キャラクター作成画面を表示
     public function create(): Response
     {
-        return Inertia::render('Character/Create');
+        $nations = Nation::all();
+        return Inertia::render('Character/Create', [
+            'nations' => $nations,
+        ]);
     }
 
     // キャラクターを作成
@@ -25,24 +29,30 @@ class CharacterController extends Controller
         $validated = $request->validate([
             'name' => 'required|string|max:255|unique:characters,name',
             'class' => 'required|in:warrior,mage,merchant,thief',
+            'nation_id' => 'required|exists:nations,id',
         ]);
 
         // 職業別のステータスを取得
         $classStats = Character::getClassStats($validated['class']);
 
-        // キャラクター作成
+        // 選択された国のボーナスを取得
+        $nation = Nation::findOrFail($validated['nation_id']);
+        $nationBonuses = $nation->getStatBonuses();
+
+        // キャラクター作成（国ボーナスを加算）
         $character = Character::create([
             'user_id' => auth()->id(),
+            'nation_id' => $validated['nation_id'],
             'name' => $validated['name'],
             'class' => $validated['class'],
-            'hp' => $classStats['max_hp'],
-            'max_hp' => $classStats['max_hp'],
-            'mp' => $classStats['max_mp'],
-            'max_mp' => $classStats['max_mp'],
-            'attack' => $classStats['attack'],
-            'magic_attack' => $classStats['magic_attack'],
-            'defense' => $classStats['defense'],
-            'speed' => $classStats['speed'],
+            'hp' => $classStats['max_hp'] + $nationBonuses['hp'],
+            'max_hp' => $classStats['max_hp'] + $nationBonuses['hp'],
+            'mp' => $classStats['max_mp'] + $nationBonuses['mp'],
+            'max_mp' => $classStats['max_mp'] + $nationBonuses['mp'],
+            'attack' => $classStats['attack'] + $nationBonuses['attack'],
+            'magic_attack' => $classStats['magic_attack'] + $nationBonuses['magic_attack'],
+            'defense' => $classStats['defense'] + $nationBonuses['defense'],
+            'speed' => $classStats['speed'] + $nationBonuses['speed'],
             'hp_growth' => $classStats['hp_growth'],
             'mp_growth' => $classStats['mp_growth'],
             'attack_growth' => $classStats['attack_growth'],

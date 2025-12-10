@@ -14,6 +14,7 @@ class Character extends Model
 
     protected $fillable = [
         'user_id',
+        'nation_id',
         'name',
         'class',
         'level',
@@ -47,6 +48,11 @@ class Character extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    public function nation(): BelongsTo
+    {
+        return $this->belongsTo(Nation::class);
     }
 
     public function territories(): HasMany

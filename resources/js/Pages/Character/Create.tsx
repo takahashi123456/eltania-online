@@ -2,6 +2,21 @@ import AuthenticatedLayout from "@/Layouts/AuthenticatedLayout";
 import { Head, useForm } from "@inertiajs/react";
 import { FormEventHandler, useState } from "react";
 
+interface Nation {
+    id: number;
+    name: string;
+    description: string;
+    color: string;
+    flag_icon: string;
+    hp_bonus: number;
+    mp_bonus: number;
+    attack_bonus: number;
+    magic_attack_bonus: number;
+    defense_bonus: number;
+    speed_bonus: number;
+    resource_bonus_percent: number;
+}
+
 interface ClassInfo {
     name: string;
     description: string;
@@ -66,10 +81,14 @@ const classData: Record<string, ClassInfo> = {
     },
 };
 
-export default function Create() {
+export default function Create({ nations }: { nations: Nation[] }) {
+    const [selectedNation, setSelectedNation] = useState<number>(
+        nations[0]?.id || 1,
+    );
     const [selectedClass, setSelectedClass] = useState<string>("warrior");
     const { data, setData, post, processing, errors } = useForm({
         name: "",
+        nation_id: nations[0]?.id || 1,
         class: "warrior",
     });
 
@@ -111,6 +130,190 @@ export default function Create() {
                                     {errors.name && (
                                         <p className="text-red-500 text-sm mt-1">
                                             {errors.name}
+                                        </p>
+                                    )}
+                                </div>
+
+                                {/* 国選択 */}
+                                <div className="mb-6">
+                                    <label className="block text-sm font-medium mb-4">
+                                        国を選択
+                                    </label>
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                                        {nations.map((nation) => {
+                                            const colorClasses = {
+                                                blue: {
+                                                    border: "border-blue-500",
+                                                    bg: "bg-blue-50 dark:bg-blue-900",
+                                                    text: "text-blue-600 dark:text-blue-300",
+                                                },
+                                                purple: {
+                                                    border: "border-purple-500",
+                                                    bg: "bg-purple-50 dark:bg-purple-900",
+                                                    text: "text-purple-600 dark:text-purple-300",
+                                                },
+                                                gold: {
+                                                    border: "border-yellow-500",
+                                                    bg: "bg-yellow-50 dark:bg-yellow-900",
+                                                    text: "text-yellow-600 dark:text-yellow-300",
+                                                },
+                                                red: {
+                                                    border: "border-red-500",
+                                                    bg: "bg-red-50 dark:bg-red-900",
+                                                    text: "text-red-600 dark:text-red-300",
+                                                },
+                                                green: {
+                                                    border: "border-green-500",
+                                                    bg: "bg-green-50 dark:bg-green-900",
+                                                    text: "text-green-600 dark:text-green-300",
+                                                },
+                                            };
+
+                                            const colors =
+                                                colorClasses[
+                                                    nation.color as keyof typeof colorClasses
+                                                ] || colorClasses.blue;
+
+                                            return (
+                                                <div
+                                                    key={nation.id}
+                                                    onClick={() => {
+                                                        setSelectedNation(
+                                                            nation.id,
+                                                        );
+                                                        setData(
+                                                            "nation_id",
+                                                            nation.id,
+                                                        );
+                                                    }}
+                                                    className={`p-4 border-2 rounded-lg cursor-pointer transition ${
+                                                        selectedNation ===
+                                                        nation.id
+                                                            ? `${colors.border} ${colors.bg}`
+                                                            : "border-gray-300 dark:border-gray-600 hover:border-gray-400"
+                                                    }`}
+                                                >
+                                                    <div className="flex items-center gap-3 mb-2">
+                                                        <span className="text-3xl">
+                                                            {nation.flag_icon}
+                                                        </span>
+                                                        <h3
+                                                            className={`font-bold text-lg ${selectedNation === nation.id ? colors.text : ""}`}
+                                                        >
+                                                            {nation.name}
+                                                        </h3>
+                                                    </div>
+                                                    <p className="text-sm text-gray-600 dark:text-gray-400 mb-3">
+                                                        {nation.description}
+                                                    </p>
+                                                    <div className="text-xs space-y-1">
+                                                        {nation.hp_bonus !==
+                                                            0 && (
+                                                            <div className="flex justify-between">
+                                                                <span>
+                                                                    HP:
+                                                                </span>
+                                                                <span className="font-semibold text-green-600 dark:text-green-400">
+                                                                    +
+                                                                    {
+                                                                        nation.hp_bonus
+                                                                    }
+                                                                </span>
+                                                            </div>
+                                                        )}
+                                                        {nation.mp_bonus !==
+                                                            0 && (
+                                                            <div className="flex justify-between">
+                                                                <span>
+                                                                    MP:
+                                                                </span>
+                                                                <span className="font-semibold text-green-600 dark:text-green-400">
+                                                                    +
+                                                                    {
+                                                                        nation.mp_bonus
+                                                                    }
+                                                                </span>
+                                                            </div>
+                                                        )}
+                                                        {nation.attack_bonus !==
+                                                            0 && (
+                                                            <div className="flex justify-between">
+                                                                <span>
+                                                                    攻撃力:
+                                                                </span>
+                                                                <span className="font-semibold text-green-600 dark:text-green-400">
+                                                                    +
+                                                                    {
+                                                                        nation.attack_bonus
+                                                                    }
+                                                                </span>
+                                                            </div>
+                                                        )}
+                                                        {nation.magic_attack_bonus !==
+                                                            0 && (
+                                                            <div className="flex justify-between">
+                                                                <span>
+                                                                    魔法攻撃:
+                                                                </span>
+                                                                <span className="font-semibold text-green-600 dark:text-green-400">
+                                                                    +
+                                                                    {
+                                                                        nation.magic_attack_bonus
+                                                                    }
+                                                                </span>
+                                                            </div>
+                                                        )}
+                                                        {nation.defense_bonus !==
+                                                            0 && (
+                                                            <div className="flex justify-between">
+                                                                <span>
+                                                                    防御力:
+                                                                </span>
+                                                                <span className="font-semibold text-green-600 dark:text-green-400">
+                                                                    +
+                                                                    {
+                                                                        nation.defense_bonus
+                                                                    }
+                                                                </span>
+                                                            </div>
+                                                        )}
+                                                        {nation.speed_bonus !==
+                                                            0 && (
+                                                            <div className="flex justify-between">
+                                                                <span>
+                                                                    素早さ:
+                                                                </span>
+                                                                <span className="font-semibold text-green-600 dark:text-green-400">
+                                                                    +
+                                                                    {
+                                                                        nation.speed_bonus
+                                                                    }
+                                                                </span>
+                                                            </div>
+                                                        )}
+                                                        {nation.resource_bonus_percent !==
+                                                            0 && (
+                                                            <div className="flex justify-between">
+                                                                <span>
+                                                                    初期資源:
+                                                                </span>
+                                                                <span className="font-semibold text-green-600 dark:text-green-400">
+                                                                    +
+                                                                    {
+                                                                        nation.resource_bonus_percent
+                                                                    }
+                                                                    %
+                                                                </span>
+                                                            </div>
+                                                        )}
+                                                    </div>
+                                                </div>
+                                            );
+                                        })}
+                                    </div>
+                                    {errors.nation_id && (
+                                        <p className="text-red-500 text-sm mt-1">
+                                            {errors.nation_id}
                                         </p>
                                     )}
                                 </div>
